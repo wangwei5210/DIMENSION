@@ -64,9 +64,11 @@ if (hero) {
     const picture = slides[next].querySelector('img');
     loading = true;
     if (picture.dataset.src) {
+      if (picture.dataset.srcset) picture.srcset = picture.dataset.srcset;
       picture.src = picture.dataset.src;
       try { await picture.decode(); } catch { loading = false; return; }
       delete picture.dataset.src;
+      delete picture.dataset.srcset;
     }
     slides.forEach((slide, i) => {
       slide.classList.toggle('is-active', i === next);
@@ -83,11 +85,39 @@ if (hero) {
 
 document.querySelectorAll('.concept-toggle').forEach(button => {
   const picture = button.parentElement.querySelector('img');
+  if (picture.srcset) picture.dataset.stillSrcset = picture.srcset;
   button.addEventListener('click', () => {
     const playing = button.getAttribute('aria-pressed') !== 'true';
+    if (playing) picture.removeAttribute('srcset');
+    else if (picture.dataset.stillSrcset) picture.srcset = picture.dataset.stillSrcset;
     picture.src = playing ? picture.dataset.motion : picture.dataset.still;
     button.setAttribute('aria-pressed', String(playing));
     button.textContent = playing ? button.dataset.stopLabel + ' Ⅱ' : button.dataset.playLabel + ' ▶';
+  });
+});
+
+document.querySelectorAll('[data-copy-email]').forEach(button => {
+  const feedback = button.parentElement.querySelector('[role="status"]');
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    feedback.textContent = '';
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(button.dataset.copyEmail);
+      copied = true;
+    } catch {
+      const field = document.createElement('textarea');
+      field.value = button.dataset.copyEmail;
+      field.setAttribute('readonly', '');
+      field.style.cssText = 'position:fixed;left:-9999px;top:0';
+      document.body.append(field);
+      field.select();
+      try { copied = document.execCommand('copy'); } catch {}
+      field.remove();
+      button.focus({preventScroll: true});
+    }
+    feedback.textContent = copied ? button.dataset.copiedLabel : button.dataset.copyErrorLabel;
+    button.disabled = false;
   });
 });
 

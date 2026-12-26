@@ -102,8 +102,12 @@ document.querySelectorAll('[data-copy-email]').forEach(button => {
     button.disabled = true;
     feedback.textContent = '';
     let copied = false;
+    let timer;
     try {
-      await navigator.clipboard.writeText(button.dataset.copyEmail);
+      await Promise.race([
+        navigator.clipboard.writeText(button.dataset.copyEmail),
+        new Promise((_, reject) => { timer = setTimeout(reject, 1500); })
+      ]);
       copied = true;
     } catch {
       const field = document.createElement('textarea');
@@ -115,7 +119,7 @@ document.querySelectorAll('[data-copy-email]').forEach(button => {
       try { copied = document.execCommand('copy'); } catch {}
       field.remove();
       button.focus({preventScroll: true});
-    }
+    } finally { clearTimeout(timer); }
     feedback.textContent = copied ? button.dataset.copiedLabel : button.dataset.copyErrorLabel;
     button.disabled = false;
   });
